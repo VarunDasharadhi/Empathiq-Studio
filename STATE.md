@@ -11,8 +11,8 @@ deleting it. Never describe uncommitted work here, `git status` covers that live
 
 EmpathIQ, a real-time emotional-intelligence app (face + voice, AI persona modes), pnpm workspace
 monorepo (see `AGENTS.md` for the package breakdown). Built for the Replit 10 Buildathon, May
-2026. No other repo in `~\repos\` depends on this or is depended on by it, as far as
-tracked files show.
+2026. No sibling repo (`..\<repo>`) depends on this or is depended on by it, as far as tracked
+files show.
 
 ## Where the code stands
 
@@ -27,9 +27,12 @@ tracked files show.
   ahead of local main and almost fully caught up with this branch. Only the single commit
   `05157d0` remains unpushed anywhere. Reconciling the stale local `main` ref and deciding whether
   to push `05157d0` is Varun's call.
-- Deployed live on Vercel (project `empathiq-studio`) as a single full-stack project: static Vite
-  frontend plus the Express API bundled as a serverless function (`vercel.json`). Also shipped
-  live on replit.app for the May 2026 Buildathon, per `README.md`.
+- Live on Vercel (project `empathiq-studio` per `replit.md`) as a single full-stack project:
+  static Vite frontend plus the Express API bundled as a serverless function (`vercel.json`).
+  Also deployed to Replit for the May 2026 Buildathon: `artifacts/empathiq/index.html:706` names
+  the deploy URL `empathiq-studio--varundasharadhi.replit.app` in a mockup browser bar. Whether
+  that Replit deploy is still live is unverified; `README.md`'s own Live Demo link now points only
+  at the Vercel URL.
 - Session history is stored in memory (`artifacts/api-server/src/routes/sessions.ts` per
   `replit.md`), so it resets on serverless cold starts; the Neon `DATABASE_URL` mentioned in
   `replit.md` is currently unused by any code.
@@ -45,8 +48,9 @@ tracked files show.
 ## Environment facts
 
 - Deploy target: Vercel, full-stack (static frontend + Express serverless function via
-  `vercel.json`), project `empathiq-studio`. Also live on replit.app from the original Buildathon
-  deploy.
+  `vercel.json`), project `empathiq-studio` (per `replit.md`). Also deployed to Replit for the
+  original Buildathon (URL named in `artifacts/empathiq/index.html:706`); whether that deploy is
+  still live is unverified, and `README.md`'s own Live Demo link now points only at Vercel.
 - Live URL: https://empathiq-studio-api-server.vercel.app/app (per `README.md`).
 - Env var names in use (no values): `ANTHROPIC_API_KEY`, `HUME_API_KEY` (`README.md`,
   `replit.md`); `DATABASE_URL` (Neon, per `replit.md`, currently unused).
