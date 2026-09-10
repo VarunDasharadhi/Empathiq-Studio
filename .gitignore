@@ -52,3 +52,6 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+
+# gitignored scratch space for agent working artifacts
+.superpowers/
