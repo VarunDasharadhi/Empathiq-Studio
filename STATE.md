@@ -16,9 +16,10 @@ files show.
 
 ## Where the code stands
 
-- Checked out on `fix/vercel-fullstack-deploy`, not `main`, deliberately (per this task's
-  instructions). Its tip (`05157d0`, persona-prompt refinement) is 1 commit ahead of
-  `origin/fix/vercel-fullstack-deploy`, unpushed.
+- The branch of record for this work is `fix/vercel-fullstack-deploy`. Its tip (`05157d0`,
+  persona-prompt refinement) is 1 commit ahead of `origin/fix/vercel-fullstack-deploy`, unpushed.
+  Whatever branch happens to be checked out at any moment is not a STATE.md fact, check
+  `git branch --show-current` directly.
 - Verified today via `git fetch origin`: `origin/main` is already at `bd2a2c8`, the second commit
   from the tip of this branch, i.e. `origin/main` already carries 8 of this branch's 9 commits
   (the entire Vercel full-stack deploy work). The local `main` branch ref is stale at `bc2f203`,
