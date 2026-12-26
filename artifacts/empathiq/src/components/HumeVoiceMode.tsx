@@ -9,7 +9,7 @@ import { LANGUAGES, type LangCode } from "@/App";
 interface Props {
   onVoiceEmotion: (emotion: string | null, scores: Record<string, number> | null) => void;
   onExitVoice: () => void;
-  sessionId: number | null;
+  sessionId: string | null;
   faceEmotionCounts: Record<string, number>;
   onMobileStateChange?: (state: "balanced" | "maximised" | "minimised") => void;
   selectedLang: LangCode;

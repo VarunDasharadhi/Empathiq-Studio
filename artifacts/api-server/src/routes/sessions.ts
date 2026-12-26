@@ -1,13 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { askChatModel, ChatModelError } from "../lib/chatModel";
 
 const router: IRouter = Router();
 
-let nextId = 1;
-
 interface SessionMessage {
-  id: number;
-  sessionId: number;
+  id: string;
+  sessionId: string;
   role: string;
   content: string;
   emotion: string | null;
@@ -15,15 +14,15 @@ interface SessionMessage {
 }
 
 interface EmotionSnapshot {
-  id: number;
-  sessionId: number;
+  id: string;
+  sessionId: string;
   emotion: string;
   confidence: number;
   recordedAt: string;
 }
 
 interface Session {
-  id: number;
+  id: string;
   title: string;
   startedAt: string;
   endedAt: string | null;
@@ -32,11 +31,13 @@ interface Session {
   summary: string | null;
 }
 
-const sessions = new Map<number, Session>();
-const messages = new Map<number, SessionMessage[]>();
-const emotions = new Map<number, EmotionSnapshot[]>();
+// The random id is the only thing that opens a session. There is no login, so
+// never add a route that lists sessions, and never log an id.
+const sessions = new Map<string, Session>();
+const messages = new Map<string, SessionMessage[]>();
+const emotions = new Map<string, EmotionSnapshot[]>();
 
-function makeSession(id: number): Session {
+function makeSession(id: string): Session {
   return {
     id,
     title: "New Session",
@@ -49,7 +50,7 @@ function makeSession(id: number): Session {
 }
 
 router.post("/sessions", (_req, res) => {
-  const id = nextId++;
+  const id = randomUUID();
   const session = makeSession(id);
   sessions.set(id, session);
   messages.set(id, []);
@@ -57,36 +58,14 @@ router.post("/sessions", (_req, res) => {
   res.json(session);
 });
 
-router.get("/sessions", (_req, res) => {
-  const all = Array.from(sessions.values()).sort(
-    (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
-  );
-
-  const MAX_SPARKLINE = 20;
-  const result = all.map((s) => {
-    const full = emotions.get(s.id) ?? [];
-    let sampled: Array<{ emotion: string; confidence: number }> = [];
-    if (full.length > MAX_SPARKLINE) {
-      const step = full.length / MAX_SPARKLINE;
-      for (let i = 0; i < MAX_SPARKLINE; i++) {
-        sampled.push(full[Math.floor(i * step)]);
-      }
-    } else {
-      sampled = full.map((e) => ({ emotion: e.emotion, confidence: e.confidence }));
-    }
-    return { ...s, emotionSeries: sampled };
-  });
-
-  res.json(result);
-});
-
 router.get("/sessions/:id", (req, res) => {
-  const id = Number(req.params.id);
+  const id = req.params.id;
   const session = sessions.get(id);
   if (!session) {
     res.status(404).json({ error: "Session not found" });
     return;
   }
+  res.set("Cache-Control", "no-store");
   res.json({
     session,
     messages: messages.get(id) ?? [],
@@ -95,7 +74,7 @@ router.get("/sessions/:id", (req, res) => {
 });
 
 router.patch("/sessions/:id", (req, res) => {
-  const id = Number(req.params.id);
+  const id = req.params.id;
   const session = sessions.get(id);
   if (!session) {
     res.status(404).json({ error: "Session not found" });
@@ -115,7 +94,7 @@ router.patch("/sessions/:id", (req, res) => {
 
 router.post("/sessions/:id/summary", async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = req.params.id;
     const session = sessions.get(id);
     if (!session) {
       res.json({ summary: null });
@@ -181,7 +160,7 @@ Respond with only valid JSON, no markdown.`,
 
 router.post("/sessions/:id/voice-summary", async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = req.params.id;
     const session = sessions.get(id);
     if (!session) {
       res.json({ summary: null });
@@ -281,7 +260,7 @@ Respond with ONLY valid JSON, no markdown.`,
 });
 
 router.post("/sessions/:id/messages", (req, res) => {
-  const sessionId = Number(req.params.id);
+  const sessionId = req.params.id;
   const session = sessions.get(sessionId);
   const { role, content, emotion } = req.body as {
     role: "user" | "assistant";
@@ -290,7 +269,7 @@ router.post("/sessions/:id/messages", (req, res) => {
   };
 
   if (!session) {
-    res.json({ id: 0, sessionId, role, content, emotion: emotion ?? null, createdAt: new Date().toISOString() });
+    res.json({ id: "", sessionId, role, content, emotion: emotion ?? null, createdAt: new Date().toISOString() });
     return;
   }
 
@@ -301,7 +280,7 @@ router.post("/sessions/:id/messages", (req, res) => {
   }
 
   const msg: SessionMessage = {
-    id: nextId++,
+    id: randomUUID(),
     sessionId,
     role,
     content,
@@ -314,11 +293,11 @@ router.post("/sessions/:id/messages", (req, res) => {
 });
 
 router.post("/sessions/:id/emotions", (req, res) => {
-  const sessionId = Number(req.params.id);
+  const sessionId = req.params.id;
   const { emotion, confidence } = req.body as { emotion: string; confidence: number };
 
   const snapshot: EmotionSnapshot = {
-    id: nextId++,
+    id: randomUUID(),
     sessionId,
     emotion,
     confidence,

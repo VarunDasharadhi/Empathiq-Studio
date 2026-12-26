@@ -14,7 +14,8 @@ app.use(
         return {
           id: req.id,
           method: req.method,
-          url: req.url?.split("?")[0],
+          // A session id opens that chat, so it must not reach the log.
+          url: req.url?.split("?")[0].replace(/(\/sessions\/+)[^/]+/i, "$1:id"),
         };
       },
       res(res) {

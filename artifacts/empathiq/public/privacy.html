@@ -44,11 +44,13 @@
 <h2>What you type</h2>
 <p>An AI model called Gemma 4 writes the replies. It runs on computers belonging to a company called Cloudflare. Each time you send a message, the app sends Cloudflare that message, the earlier messages in the same chat and the instructions for the mode you picked. If the camera has read your mood, it also sends one word for that mood, and sometimes a note that your words and your face do not seem to match.</p>
 <p>Cloudflare says it does not use any of this to train AI models. It also says it does not keep messages or replies once the reply has been delivered, except where the law or its own agreements require it. You can read that on <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" rel="noopener">Cloudflare's data page</a>.</p>
-<p>The app can also write a short summary of a chat. To do that, it sends the messages and mood words from that chat to the same model.</p>
+<p>The app also writes a short summary of a chat when you press New in the History tab, or when you open a chat there and ask for one. To do that, it sends the messages and mood words from that chat to the same model.</p>
 <p>Please leave out anything that could identify you or somebody else.</p>
 
 <h2>What is kept, and for how long</h2>
 <p>Messages in the Chat tab, the replies, the summaries and the mood words are held in the memory of the web server. They are not written to a database. They are wiped when the server restarts. That can happen at any time, so there is no fixed limit on how long a chat stays there. There is no delete button.</p>
+<p>Each chat gets a long random ID, and a chat can only be opened with its ID. The app does not show your chats to other visitors. Your browser remembers the IDs of your last 20 chats so that the History tab can find them. Anyone who uses the same browser can open those chats too, until you clear the data for this site.</p>
+<p>Whoever runs EmpathIQ could also open a chat. The IDs are part of the web addresses your browser asks for, and those addresses can appear in the web host's logs.</p>
 <p>What you type in the Smart Glasses tab goes to the model in the same way, but it is not kept on the web server.</p>
 <p>If you edit the instructions for a mode, your version is saved in your own browser until you clear the data for this site. The app itself sets no cookies and has no adverts or visitor tracking. If you play the video on the front page, YouTube may set its own cookies.</p>
 

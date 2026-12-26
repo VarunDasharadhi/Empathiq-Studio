@@ -22,7 +22,7 @@ interface Props {
   detectedEmotion: Emotion;
   coachingText: string | null;
   coachingLoading: boolean;
-  sessionId: number | null;
+  sessionId: string | null;
   onMobileStateChange?: (state: "balanced" | "maximised" | "minimised") => void;
   onContextChange?: (contextId: string) => void;
 }

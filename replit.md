@@ -19,7 +19,7 @@ Deployed as a single full-stack Vercel project: static Vite frontend + the Expre
 - **Function**: `api/index.mjs` re-exports the built Express app; `vercel.json` rewrites `/api/*` to it and `/app` → `/app.html`.
 - **Required Vercel project settings**: Root Directory = repo root, Framework Preset = `Other`, env vars `EMPATHIQ_CHAT_KEY` + `EMPATHIQ_CHAT_ACCOUNT_ID` + `HUME_API_KEY`. Project: `empathiq-studio` (team-viper). Prod URL: `https://empathiq-studio-api-server.vercel.app` (app at `/app`).
 - Push to `main` → production deploy via GitHub integration.
-- **Caveat**: `artifacts/api-server/src/routes/sessions.ts` uses in-memory storage, so session history is ephemeral across serverless cold starts (the Neon `DATABASE_URL` is currently unused).
+- **Caveat**: `artifacts/api-server/src/routes/sessions.ts` uses in-memory storage, so session history is ephemeral across serverless cold starts. A session opens only with its random id, which the visitor's browser keeps; never add a route that lists sessions (the Neon `DATABASE_URL` is currently unused).
 
 ## Stack
 

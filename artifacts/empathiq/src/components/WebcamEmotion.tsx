@@ -57,7 +57,7 @@ const SUSTAINED_THRESHOLD = 24; // ~60s at 2500ms interval
 interface Props {
   onEmotionChange: (emotion: Emotion) => void;
   onSustainedNegative?: (emotion: string, durationSeconds: number) => void;
-  sessionId: number | null;
+  sessionId: string | null;
   voiceEmotion?: string | null;
   voiceEmotionScores?: Record<string, number> | null;
   glassesMode?: boolean;
@@ -138,7 +138,7 @@ export default function WebcamEmotion({ onEmotionChange, onSustainedNegative, se
   const [coachingLoading, setCoachingLoading] = useState(false);
   const detectionRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const readingRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const sessionIdRef = useRef<number | null>(null);
+  const sessionIdRef = useRef<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const tickRef = useRef(0);
   const emotionRef = useRef<Emotion>(null);

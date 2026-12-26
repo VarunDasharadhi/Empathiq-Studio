@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import type { Emotion } from "@/App";
 import { LANGUAGES, type LangCode } from "@/App";
+import { rememberSession } from "@/lib/mySessions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import ModeDropdown from "@/components/ModeDropdown";
 import LanguageSelector from "@/components/LanguageSelector";
@@ -184,11 +185,12 @@ const EMOTION_COLORS: Record<string, string> = {
 };
 
 async function saveMessage(
-  sessionId: number,
+  sessionId: string,
   role: "user" | "assistant",
   content: string,
   emotion?: string | null,
 ) {
+  rememberSession(sessionId);
   try {
     await fetch(`/api/sessions/${sessionId}/messages`, {
       method: "POST",
@@ -253,7 +255,7 @@ function CoherenceRing({ score, mismatch, label }: { score: number; mismatch: bo
 
 interface Props {
   currentEmotion: Emotion;
-  sessionId: number | null;
+  sessionId: string | null;
   checkIn?: { id: string; text: string } | null;
   onDismissCheckIn?: () => void;
   onModeChange?: (modeId: string) => void;
@@ -713,11 +715,6 @@ export default function ChatInterface({ currentEmotion, sessionId, checkIn, onDi
               mismatch={displayCoherence.mismatch}
               label={displayCoherence.label}
             />
-          )}
-          {panelState !== "minimised" && sessionId && (
-            <span className="text-[10px] text-muted-foreground px-2 py-1 rounded-md bg-white/5 font-mono hidden md:inline">
-              #{sessionId}
-            </span>
           )}
           {panelState !== "minimised" && emotionColor && emotionLabel && (
             <div

@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import type { Session } from "./SessionHistory";
 
 interface Message {
-  id: number;
-  sessionId: number;
+  id: string;
+  sessionId: string;
   role: string;
   content: string;
   emotion: string | null;
@@ -11,8 +11,8 @@ interface Message {
 }
 
 interface EmotionSnapshot {
-  id: number;
-  sessionId: number;
+  id: string;
+  sessionId: string;
   emotion: string;
   confidence: number;
   recordedAt: string;
@@ -444,7 +444,7 @@ export default function SessionReplay({ session, onBack }: Props) {
           <div className="w-6 h-6 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
         </div>
       ) : !detail ? (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">Failed to load session</div>
+        <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm">This chat is no longer on the server.</div>
       ) : (
         <div className="flex-1 overflow-y-auto scrollbar-thin">
 

@@ -67,7 +67,7 @@ Deployed as a single full-stack Vercel project — Vite frontend served as stati
 - Config: [`vercel.json`](./vercel.json) at the repo root. Builds the libs + API bundle + frontend, then routes `/api/*` to the serverless function (`api/index.mjs`) and `/app` → `/app.html`.
 - Required Vercel **project settings**: Root Directory = repo root, Framework Preset = `Other`, env vars `EMPATHIQ_CHAT_KEY` + `EMPATHIQ_CHAT_ACCOUNT_ID` + `HUME_API_KEY`. Use a Cloudflare account on the Workers Free plan with no card: past the free daily amount the chat stops instead of billing.
 - Pushing to `main` triggers a production deploy via the GitHub integration.
-- Note: session history is in-memory (resets on serverless cold starts); chat/voice/coaching are stateless.
+- Note: session history is in-memory (resets on serverless cold starts) and private to each browser: a session opens only with its random id, and no route lists sessions; chat/voice/coaching are stateless.
 
 ## 🔮 Future Vision
 - Meta smart glasses integration

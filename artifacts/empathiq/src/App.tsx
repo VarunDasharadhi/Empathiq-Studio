@@ -62,7 +62,7 @@ function App() {
   const [faceEmotion, setFaceEmotion] = useState<Emotion>(null);
   const [voiceEmotion, setVoiceEmotion] = useState<string | null>(null);
   const [voiceEmotionScores, setVoiceEmotionScores] = useState<Record<string, number> | null>(null);
-  const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [rightPanel, setRightPanel] = useState<RightPanel>("chat");
   const [replaySession, setReplaySession] = useState<Session | null>(null);
   const [checkIn, setCheckIn] = useState<{ id: string; text: string } | null>(null);
@@ -76,13 +76,13 @@ function App() {
     try {
       const res = await fetch("/api/sessions", { method: "POST" });
       if (!res.ok) return;
-      const session = await res.json() as { id: number };
+      const session = await res.json() as { id: string };
       setSessionId(session.id);
       emotionCountRef.current = {};
     } catch { /* non-critical */ }
   }, []);
 
-  const endSession = useCallback(async (id: number) => {
+  const endSession = useCallback(async (id: string) => {
     const counts = emotionCountRef.current;
     const dominant = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
     const title = dominant

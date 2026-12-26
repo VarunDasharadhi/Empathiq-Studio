@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { loadMySessions } from "@/lib/mySessions";
 
 export interface Session {
-  id: number;
+  id: string;
   title: string;
   startedAt: string;
   endedAt: string | null;
@@ -70,7 +71,7 @@ function MiniSparkline({
 }: {
   series: Array<{ emotion: string; confidence: number }>;
   dominantEmotion: string | null;
-  sessionId: number;
+  sessionId: string;
 }) {
   if (series.length < 2) return null;
 
@@ -137,7 +138,7 @@ function MiniSparkline({
 }
 
 interface Props {
-  currentSessionId: number | null;
+  currentSessionId: string | null;
   onSelectSession: (session: Session) => void;
   onNewSession: () => void;
 }
@@ -146,24 +147,15 @@ export default function SessionHistory({ currentSessionId, onSelectSession, onNe
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchSessions = async () => {
-    try {
-      const res = await fetch("/api/sessions");
-      if (!res.ok) return;
-      const data = await res.json() as Session[];
-      setSessions(data);
-    } catch {
-      // silently fail
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchSessions();
-    const interval = setInterval(fetchSessions, 10000);
-    return () => clearInterval(interval);
-  }, []);
+    let cancelled = false;
+    loadMySessions(currentSessionId).then((loaded) => {
+      if (cancelled) return;
+      setSessions(loaded);
+      setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [currentSessionId]);
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -171,7 +163,7 @@ export default function SessionHistory({ currentSessionId, onSelectSession, onNe
       <div className="flex-none flex items-center justify-between px-4 py-3.5 border-b border-border bg-card">
         <div>
           <p className="text-sm font-semibold text-foreground">Session History</p>
-          <p className="text-xs text-muted-foreground mt-0.5">{sessions.length} saved session{sessions.length !== 1 ? "s" : ""}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{sessions.length} chat{sessions.length !== 1 ? "s" : ""} from this browser</p>
         </div>
         <button
           onClick={onNewSession}
@@ -199,8 +191,8 @@ export default function SessionHistory({ currentSessionId, onSelectSession, onNe
               </svg>
             </div>
             <div>
-              <p className="text-sm font-medium text-foreground">No past sessions</p>
-              <p className="text-xs text-muted-foreground mt-1">Your conversations will appear here after each session ends</p>
+              <p className="text-sm font-medium text-foreground">No chats from this browser</p>
+              <p className="text-xs text-muted-foreground mt-1">Your own chats show here while the server still has them</p>
             </div>
           </div>
         ) : (
