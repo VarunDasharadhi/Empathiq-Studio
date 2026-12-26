@@ -1,14 +1,7 @@
 import { Router, type IRouter } from "express";
-import Anthropic from "@anthropic-ai/sdk";
+import { askChatModel, ChatModelError } from "../lib/chatModel";
 
 const router: IRouter = Router();
-
-// Lazy singleton — env vars must be loaded before first request
-let _client: Anthropic | null = null;
-function getClient(): Anthropic {
-  if (!_client) _client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-  return _client;
-}
 
 const BASE_SUFFIX = `\n\nYou will always receive the user's current facial emotion as [EMOTION: X] at the start of their message. Calibrate your response tone to that emotion naturally — never mention that you can see their face.`;
 
@@ -21,9 +14,7 @@ router.post("/proactive-checkin", async (req, res) => {
       durationSeconds: number;
     };
 
-    const response = await getClient().messages.create({
-      model: "claude-sonnet-4-5",
-      max_tokens: 60,
+    const message = await askChatModel({
       system:
         "You are a warm, perceptive AI companion. " +
         "The user has been showing signs of distress for a while. " +
@@ -31,6 +22,7 @@ router.post("/proactive-checkin", async (req, res) => {
         "Never start with 'I understand', 'That\\'s completely valid', 'It sounds like', or 'I'. " +
         "Use natural, human language. No emojis. " +
         "Examples: 'Something feels heavy right now, want to talk about it?' or 'You\\'ve been carrying something for a bit, I\\'m here.' or 'Hey, you okay? Your face has been saying a lot.'",
+      maxTokens: 60,
       messages: [
         {
           role: "user",
@@ -39,9 +31,7 @@ router.post("/proactive-checkin", async (req, res) => {
       ],
     });
 
-    const content = response.content[0];
-    if (content.type !== "text") { res.json({ message: null }); return; }
-    res.json({ message: content.text.trim() });
+    res.json({ message });
   } catch (err) {
     req.log.error({ err }, "Proactive checkin route error");
     res.json({ message: null });
@@ -87,10 +77,9 @@ router.post("/glasses-coaching", async (req, res) => {
 
     const systemPrompt = COACHING_CONTEXT_PROMPTS[context ?? "general"] ?? COACHING_CONTEXT_PROMPTS.general;
 
-    const response = await getClient().messages.create({
-      model: "claude-sonnet-4-5",
-      max_tokens: 50,
+    const coaching = await askChatModel({
       system: systemPrompt,
+      maxTokens: 50,
       messages: [
         {
           role: "user",
@@ -99,9 +88,7 @@ router.post("/glasses-coaching", async (req, res) => {
       ],
     });
 
-    const content = response.content[0];
-    if (content.type !== "text") { res.json({ coaching: null }); return; }
-    res.json({ coaching: content.text.trim() });
+    res.json({ coaching });
   } catch (err) {
     req.log.error({ err }, "Glasses coaching route error");
     res.json({ coaching: null });
@@ -129,20 +116,17 @@ router.post("/emotion-reading", async (req, res) => {
     const faceDesc = faceEmotion ? `Face: ${faceEmotion} (${Math.round(faceConfidence * 100)}% confidence)` : "Face: not detected";
     const voiceDesc = voiceEmotion ? `Voice: ${voiceEmotion}${topVoiceEmotions ? ` — top signals: ${topVoiceEmotions}` : ""}` : "Voice: not active";
 
-    const response = await getClient().messages.create({
-      model: "claude-sonnet-4-5",
-      max_tokens: 80,
+    const reading = await askChatModel({
       system:
         "You are an emotionally intelligent observer. " +
         "Given face and voice emotion signals, write ONE short sentence (max 20 words) that captures what the person might truly be feeling beneath the surface. " +
         "Be warm, perceptive, and specific to the signals. Never be generic. Never start with 'You'. " +
         "Examples: 'Calm on the outside, but something feels unresolved underneath.' or 'Genuine excitement mixed with a hint of nervous energy.'",
+      maxTokens: 80,
       messages: [{ role: "user", content: `${faceDesc}\n${voiceDesc}` }],
     });
 
-    const content = response.content[0];
-    if (content.type !== "text") { res.json({ reading: null }); return; }
-    res.json({ reading: content.text.trim() });
+    res.json({ reading });
   } catch (err) {
     req.log.error({ err }, "Emotion reading route error");
     res.json({ reading: null });
@@ -175,12 +159,25 @@ const CHAT_CONTEXT_PROMPTS: Record<string, string> = {
 router.post("/chat", async (req, res) => {
   try {
     const { messages, systemPrompt, context } = req.body as {
-      messages: Array<{ role: "user" | "assistant"; content: string }>;
+      messages?: unknown;
       systemPrompt?: string;
       context?: string;
     };
 
     if (!messages || !Array.isArray(messages)) {
+      res.status(400).json({ error: "messages array is required" });
+      return;
+    }
+
+    const safeMessages = messages
+      .filter((m): m is { role: "user" | "assistant"; content: string } => {
+        if (!m || typeof m !== "object") return false;
+        const { role, content } = m as { role?: unknown; content?: unknown };
+        return (role === "user" || role === "assistant") && typeof content === "string";
+      })
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    if (safeMessages.length === 0) {
       res.status(400).json({ error: "messages array is required" });
       return;
     }
@@ -194,23 +191,20 @@ router.post("/chat", async (req, res) => {
       system = DEFAULT_SYSTEM_PROMPT;
     }
 
-    const response = await getClient().messages.create({
-      model: "claude-sonnet-4-5",
-      max_tokens: 1024,
+    const content = await askChatModel({
       system,
-      messages,
+      maxTokens: 1024,
+      messages: safeMessages,
     });
 
-    const content = response.content[0];
-    if (content.type !== "text") {
-      res.status(500).json({ error: "Unexpected response type from Claude" });
-      return;
-    }
-
-    res.json({ content: content.text });
+    res.json({ content });
   } catch (err) {
     req.log.error({ err }, "Chat route error");
-    res.status(500).json({ error: "Failed to get response from Claude" });
+    if (err instanceof ChatModelError) {
+      res.status(err.status).json({ error: err.visitorMessage });
+      return;
+    }
+    res.status(500).json({ error: "Chat did not work. Please try again." });
   }
 });
 

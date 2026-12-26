@@ -43,7 +43,7 @@
 
 ## 🛠️ Built With
 - React + Vite
-- Claude API (Anthropic) 
+- Gemma 4 on Cloudflare Workers AI (free plan) for all text replies
 - Hume EVI (voice emotion AI)
 - face-api.js
 - Recharts
@@ -53,7 +53,9 @@
 This is a pnpm workspace monorepo (Node 24).
 1. Clone the repo
 2. Add API keys to `artifacts/api-server/.env`:
-   - `ANTHROPIC_API_KEY`
+   - `EMPATHIQ_CHAT_KEY` (Cloudflare Workers AI token)
+   - `EMPATHIQ_CHAT_ACCOUNT_ID` (the Cloudflare account that token belongs to)
+   - `EMPATHIQ_CHAT_MODEL` (optional, default `@cf/google/gemma-4-26b-a4b-it`)
    - `HUME_API_KEY`
 3. `pnpm install`
 4. Build + run:
@@ -63,7 +65,7 @@ This is a pnpm workspace monorepo (Node 24).
 ## ☁️ Deployment (Vercel)
 Deployed as a single full-stack Vercel project — Vite frontend served as static files, the Express API bundled as a serverless function.
 - Config: [`vercel.json`](./vercel.json) at the repo root. Builds the libs + API bundle + frontend, then routes `/api/*` to the serverless function (`api/index.mjs`) and `/app` → `/app.html`.
-- Required Vercel **project settings**: Root Directory = repo root, Framework Preset = `Other`, env vars `ANTHROPIC_API_KEY` + `HUME_API_KEY`.
+- Required Vercel **project settings**: Root Directory = repo root, Framework Preset = `Other`, env vars `EMPATHIQ_CHAT_KEY` + `EMPATHIQ_CHAT_ACCOUNT_ID` + `HUME_API_KEY`. Use a Cloudflare account on the Workers Free plan with no card: past the free daily amount the chat stops instead of billing.
 - Pushing to `main` triggers a production deploy via the GitHub integration.
 - Note: session history is in-memory (resets on serverless cold starts); chat/voice/coaching are stateless.
 

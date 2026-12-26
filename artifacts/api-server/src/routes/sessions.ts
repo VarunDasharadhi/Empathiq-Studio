@@ -1,13 +1,7 @@
 import { Router, type IRouter } from "express";
-import Anthropic from "@anthropic-ai/sdk";
+import { askChatModel, ChatModelError } from "../lib/chatModel";
 
 const router: IRouter = Router();
-
-let _anthropic: Anthropic | null = null;
-function getAnthropic(): Anthropic {
-  if (!_anthropic) _anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-  return _anthropic;
-}
 
 let nextId = 1;
 
@@ -149,15 +143,15 @@ router.post("/sessions/:id/summary", async (req, res) => {
       .map((m) => `${m.role.toUpperCase()}${m.emotion ? ` [${m.emotion}]` : ""}: ${m.content}`)
       .join("\n");
 
-    const response = await getAnthropic().messages.create({
-      model: "claude-sonnet-4-5",
-      max_tokens: 300,
+    const text = await askChatModel({
       system: `You are a compassionate journaling assistant. Given a conversation transcript with detected facial emotions, write a brief mood journal entry. Format your response as JSON with exactly three fields:
 - "emotions": a short sentence (max 15 words) describing the emotional journey (e.g. "Started anxious, moved through sadness, ended with calm neutrality")
 - "themes": a short sentence (max 20 words) describing 2-3 key themes from the conversation
 - "takeaway": one powerful, warm sentence (max 20 words) the person can carry with them
 
 Respond with only valid JSON, no markdown.`,
+      maxTokens: 300,
+      json: true,
       messages: [
         {
           role: "user",
@@ -166,7 +160,6 @@ Respond with only valid JSON, no markdown.`,
       ],
     });
 
-    const text = response.content[0].type === "text" ? response.content[0].text : "";
     let parsed: { emotions: string; themes: string; takeaway: string } | null = null;
     try {
       parsed = JSON.parse(text) as { emotions: string; themes: string; takeaway: string };
@@ -178,6 +171,10 @@ Respond with only valid JSON, no markdown.`,
     res.json({ summary: parsed });
   } catch (err) {
     req.log.error({ err }, "Generate summary error");
+    if (err instanceof ChatModelError) {
+      res.status(err.status).json({ error: err.visitorMessage });
+      return;
+    }
     res.status(500).json({ error: "Failed to generate summary" });
   }
 });
@@ -236,9 +233,7 @@ router.post("/sessions/:id/voice-summary", async (req, res) => {
       : "neutral";
     const valencesMatch = faceDominantValence === voiceDominantValence;
 
-    const response = await getAnthropic().messages.create({
-      model: "claude-sonnet-4-5",
-      max_tokens: 400,
+    const text = await askChatModel({
       system: `You are EmpathIQ's session analyst. Given a voice conversation transcript plus facial and vocal emotion data, produce a rich session summary as JSON with exactly these fields:
 - "emotions": one sentence (≤18 words) describing the user's emotional arc across the session (use past tense, e.g. "Opened with anxiety, softened into reflection, closed with quiet resolve")
 - "themes": one sentence (≤20 words) identifying 2–3 key topics or themes from the conversation
@@ -247,6 +242,8 @@ router.post("/sessions/:id/voice-summary", async (req, res) => {
 - "takeaway": one powerful, warm sentence (≤22 words) the person can carry with them after this session
 
 Respond with ONLY valid JSON, no markdown.`,
+      maxTokens: 400,
+      json: true,
       messages: [
         {
           role: "user",
@@ -255,7 +252,6 @@ Respond with ONLY valid JSON, no markdown.`,
       ],
     });
 
-    const text = response.content[0].type === "text" ? response.content[0].text : "";
     let parsed: {
       emotions: string; themes: string;
       coherenceScore: number; coherenceNote: string; takeaway: string;
@@ -276,6 +272,10 @@ Respond with ONLY valid JSON, no markdown.`,
     res.json({ summary: parsed });
   } catch (err) {
     req.log.error({ err }, "Voice summary error");
+    if (err instanceof ChatModelError) {
+      res.status(err.status).json({ error: err.visitorMessage });
+      return;
+    }
     res.status(500).json({ error: "Failed to generate voice summary" });
   }
 });

@@ -1,15 +1,7 @@
 import { Router, type IRouter } from "express";
-import Anthropic from "@anthropic-ai/sdk";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
-
-// Lazy singleton — env vars must be loaded before first request
-let _anthropic: Anthropic | null = null;
-function getAnthropic(): Anthropic {
-  if (!_anthropic) _anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-  return _anthropic;
-}
 
 // Voice options: ITO = masculine, KORA = feminine
 // v2 suffix forces config recreation with updated eou_sensitivity setting
@@ -26,6 +18,7 @@ const SYSTEM_PROMPT =
   "You are EmpathIQ, an emotionally intelligent AI voice companion. " +
   "Be warm, concise, and human. Keep responses to 1-3 sentences — this is a voice conversation.";
 
+// Hume closed EVI on 13 November 2026, so this config is no longer usable.
 async function getOrCreateEviConfig(
   apiKey: string,
   gender: VoiceGender,
@@ -98,49 +91,6 @@ router.get("/hume/token", async (req, res) => {
   const configId = await getOrCreateEviConfig(apiKey, gender);
 
   res.json({ apiKey, configId, voice: gender });
-});
-
-// POST /api/evi/chat — kept as a fallback External LLM endpoint
-// Not used by the default EVI configs (which use Hume's native Anthropic integration),
-// but available for custom prompt overrides in the future.
-router.post("/evi/chat", async (req, res) => {
-  try {
-    const body = req.body as {
-      messages?: Array<{ role: string; content: string }>;
-      system?: string;
-      max_tokens?: number;
-    };
-
-    const messages = (body.messages ?? []).filter(
-      (m) => m.role === "user" || m.role === "assistant"
-    ) as Array<{ role: "user" | "assistant"; content: string }>;
-
-    const systemPrompt = body.system ?? SYSTEM_PROMPT;
-
-    const response = await getAnthropic().messages.create({
-      model: "claude-haiku-4-5",
-      max_tokens: body.max_tokens ?? 200,
-      system: systemPrompt,
-      messages,
-    });
-
-    const text = response.content[0]?.type === "text" ? response.content[0].text : "";
-
-    res.json({
-      id: `chatcmpl-${Date.now()}`,
-      object: "chat.completion",
-      model: "claude-haiku-4-5",
-      choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }],
-      usage: {
-        prompt_tokens: response.usage.input_tokens,
-        completion_tokens: response.usage.output_tokens,
-        total_tokens: response.usage.input_tokens + response.usage.output_tokens,
-      },
-    });
-  } catch (err) {
-    req.log.error({ err }, "EVI external LLM error");
-    res.status(500).json({ error: { message: "Internal server error", type: "server_error" } });
-  }
 });
 
 export default router;

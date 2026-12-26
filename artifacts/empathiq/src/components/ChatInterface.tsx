@@ -395,7 +395,7 @@ export default function ChatInterface({ currentEmotion, sessionId, checkIn, onDi
     const coherence = computeCoherence(text, currentEmotion);
     const emotionTag = currentEmotion ? `[EMOTION: ${currentEmotion}] ` : "";
 
-    // Build the content sent to Claude — include mismatch note when relevant
+    // Build the content sent to the chat model, including mismatch note when relevant
     let userContent = `${emotionTag}${text}`;
     if (coherence.mismatch && currentEmotion) {
       const emotionLabel = EMOTION_LABELS[currentEmotion]?.toLowerCase() ?? currentEmotion;
@@ -449,7 +449,24 @@ export default function ChatInterface({ currentEmotion, sessionId, checkIn, onDi
         signal: controller.signal,
       }).finally(() => clearTimeout(timeout));
 
-      if (!res.ok) throw new Error("API error");
+      if (!res.ok) {
+        let errorText: string | null = null;
+        try {
+          const data = await res.json() as { error?: unknown };
+          if (typeof data.error === "string" && data.error.trim()) {
+            errorText = data.error;
+          }
+        } catch { /* ignore */ }
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            role: "assistant",
+            content: errorText ?? "I'm having trouble connecting right now. Please try again in a moment.",
+          },
+        ]);
+        return;
+      }
       const data = (await res.json()) as { content: string };
       setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: data.content }]);
       if (sessionId) saveMessage(sessionId, "assistant", data.content, null);
@@ -1127,7 +1144,7 @@ export default function ChatInterface({ currentEmotion, sessionId, checkIn, onDi
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" className="text-muted-foreground/40">
             <path d="M13.5 2L3 14h9l-1.5 8 10.5-12h-9l1.5-8z" fill="currentColor" />
           </svg>
-          <span className="text-[10px] text-muted-foreground/40 tracking-wide">Powered by Claude</span>
+          <span className="text-[10px] text-muted-foreground/40 tracking-wide">Powered by Gemma 4</span>
         </div>
       </div>
 

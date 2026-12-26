@@ -381,7 +381,7 @@ function EviInner({ apiKey, configId, onVoiceEmotion, onExitVoice, faceEmotionCo
           <div className="flex items-center gap-2">
             <div className="flex flex-col">
               <p className="text-xs font-semibold text-foreground">EVI Voice Mode</p>
-              {panelState !== "minimised" && <p className="text-[10px] text-muted-foreground hidden sm:block">Hume EVI 3 · Claude Haiku 4.5</p>}
+              {panelState !== "minimised" && <p className="text-[10px] text-muted-foreground hidden sm:block">Hume closed this voice service on 13 November 2026</p>}
             </div>
             {isMobile && panelState === "minimised" && (
               <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium"

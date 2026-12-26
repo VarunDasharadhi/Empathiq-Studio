@@ -110,8 +110,8 @@ export default function SmartGlassesPanel({ detectedEmotion, coachingText, coach
           context: activeContext.id,
         }),
       });
-      const data = await res.json() as { content: string };
-      setMessages((prev) => [...prev, { role: "assistant", text: data.content ?? "…" }]);
+      const data = await res.json() as { content?: string; error?: string };
+      setMessages((prev) => [...prev, { role: "assistant", text: data.content ?? data.error ?? "…" }]);
     } catch {
       setMessages((prev) => [...prev, { role: "assistant", text: "Couldn't reach EmpathIQ right now." }]);
     } finally {
