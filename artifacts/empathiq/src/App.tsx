@@ -236,7 +236,7 @@ function App() {
           </div>
 
           <p role="note" className="px-3 py-1.5 text-[11px] leading-snug text-center text-white/80">
-            You are talking to an AI. This is a demo, not a therapist, and not for emergencies. In the UK, call <a href="tel:999" className="underline">999</a> if a life is at risk, or Samaritans free on <a href="tel:116123" className="underline">116 123</a>, day or night. <a href="/privacy.html" target="_blank" rel="noopener" className="underline">Privacy</a>
+            You are talking to an AI. This is a demo for over 18s only. It is not a therapist and not for emergencies. In the UK, call <a href="tel:999" className="underline">999</a> if a life is at risk, or Samaritans free on <a href="tel:116123" className="underline">116 123</a>, day or night. <a href="/privacy.html" target="_blank" rel="noopener" className="underline">Privacy</a>
           </p>
         </div>
 

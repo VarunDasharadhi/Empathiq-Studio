@@ -236,3 +236,16 @@ test("test_9_history_loads_only_this_browsers_chats", async () => {
     globalThis.fetch = testFetch;
   }
 });
+
+test("test_10_the_page_and_the_notice_say_who_to_contact_and_the_age_limit", () => {
+  const page = fs.readFileSync(path.join(webSrc, "../public/privacy.html"), "utf8");
+  const notice = fs.readFileSync(path.join(webSrc, "App.tsx"), "utf8").match(/<p role="note"[\s\S]*?<\/p>/)[0];
+  assert.match(page, /run by one person, not a company/);
+  assert.match(page, /<a href="mailto:([^"]+)">\1<\/a>/);
+  assert.match(page, /only for people aged 18 or over/);
+  assert.match(page, /does not check your age/);
+  assert.deepEqual(page.match(/TO FILL IN: [^<]+/g), ["TO FILL IN: the legal reason under UK data protection law"]);
+  assert.match(notice, /over 18s only/);
+  assert.match(notice, /not a therapist/);
+  assert.match(notice, /href="\/privacy\.html"/);
+});
